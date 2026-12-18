@@ -1,0 +1,64 @@
+# ============================================================
+# BẢO MẬT: KHÔNG BAO GIỜ PUSH FILE CHỨA MẬT KHẨU / SECRET LÊN GIT
+# ============================================================
+.env
+.env.*
+!.env.example
+backend-api/src/main/resources/application.properties
+backend-api/src/main/resources/application-local.properties
+backend-api/src/main/resources/application-secret.properties
+!backend-api/src/main/resources/application-example.properties
+
+# ============================================================
+# JAVA & MAVEN (Backend + PC Swing)
+# ============================================================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+replay_pid*
+
+# ============================================================
+# IDE (NetBeans, IntelliJ IDEA, VS Code)
+# ============================================================
+# NetBeans
+**/nbproject/private/
+**/nbbuild/
+**/dist/
+**/nbdist/
+**/nbactions.xml
+**/.nb-gradle/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code
+.vscode/
+
+# ============================================================
+# ANDROID STUDIO (android-java-client)
+# ============================================================
+android-java-client/.gradle/
+android-java-client/build/
+android-java-client/app/build/
+android-java-client/captures/
+android-java-client/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+
+# ============================================================
+# HỆ ĐIỀU HÀNH (Windows / macOS)
+# ============================================================
+Thumbs.db
+Desktop.ini
+.DS_Store
