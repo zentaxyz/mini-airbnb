@@ -47,12 +47,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints (khong can token)
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/rooms", "/api/rooms/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/rooms", "/api/rooms/**", "/uploads/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // Phan quyen theo vai tro (RBAC)
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/host/**").hasRole("HOST")
                         .requestMatchers("/api/bookings/**").hasRole("GUEST")
+                        .requestMatchers(HttpMethod.POST, "/api/rooms/*/reviews").hasRole("GUEST")
                         // Cac API con lai chi can da dang nhap
                         .anyRequest().authenticated()
                 )

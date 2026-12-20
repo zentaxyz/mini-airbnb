@@ -4,6 +4,7 @@ import com.airbnbmini.room.RoomType;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record RoomRequest(
         @NotBlank(message = "Tiêu đề phòng không được để trống.")
@@ -43,5 +44,7 @@ public record RoomRequest(
         String amenities,
 
         @Size(max = 500)
-        String thumbnailUrl
+        String thumbnailUrl,
+
+        List<String> galleryUrls
 ) {}

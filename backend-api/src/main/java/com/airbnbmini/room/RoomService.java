@@ -3,6 +3,7 @@ package com.airbnbmini.room;
 import com.airbnbmini.auth.Role;
 import com.airbnbmini.auth.User;
 import com.airbnbmini.common.ApiException;
+import com.airbnbmini.review.ReviewRepository;
 import com.airbnbmini.room.dto.RoomDetailResponse;
 import com.airbnbmini.room.dto.RoomRequest;
 import com.airbnbmini.room.dto.RoomResponse;
@@ -11,17 +12,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class RoomService {
 
     private final RoomRepository roomRepository;
     private final RoomImageRepository roomImageRepository;
+    private final ReviewRepository reviewRepository;
 
-    public RoomService(RoomRepository roomRepository, RoomImageRepository roomImageRepository) {
+    public RoomService(
+            RoomRepository roomRepository,
+            RoomImageRepository roomImageRepository,
+            ReviewRepository reviewRepository
+    ) {
         this.roomRepository = roomRepository;
         this.roomImageRepository = roomImageRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     @Transactional(readOnly = true)
@@ -33,10 +42,7 @@ public class RoomService {
             BigDecimal maxPrice,
             Integer guests
     ) {
-        return roomRepository.searchApprovedRooms(city, keyword, roomType, minPrice, maxPrice, guests)
-                .stream()
-                .map(RoomResponse::from)
-                .toList();
+        return mapWithRatings(roomRepository.searchApprovedRooms(city, keyword, roomType, minPrice, maxPrice, guests));
     }
 
     @Transactional(readOnly = true)
@@ -59,15 +65,15 @@ public class RoomService {
                 .stream()
                 .map(RoomImage::getImageUrl)
                 .toList();
-        return RoomDetailResponse.from(room, images);
+        ReviewRepository.RoomRatingSummary summary = loadRatingMap(List.of(roomId)).get(roomId);
+        double avg = (summary != null && summary.getAvgRating() != null) ? summary.getAvgRating() : 0.0;
+        long count = (summary != null && summary.getReviewCount() != null) ? summary.getReviewCount() : 0L;
+        return RoomDetailResponse.from(room, images, avg, count);
     }
 
     @Transactional(readOnly = true)
     public List<RoomResponse> getRoomsByHost(Long hostId) {
-        return roomRepository.findByHostIdWithHost(hostId)
-                .stream()
-                .map(RoomResponse::from)
-                .toList();
+        return mapWithRatings(roomRepository.findByHostIdWithHost(hostId));
     }
 
     @Transactional
@@ -77,6 +83,7 @@ public class RoomService {
         applyRequest(room, req);
         room.setStatus(RoomStatus.PENDING); // Cho Admin duyet
         Room saved = roomRepository.save(room);
+        replaceGalleryIfProvided(saved, req.galleryUrls());
         return RoomResponse.from(saved);
     }
 
@@ -85,6 +92,7 @@ public class RoomService {
         Room room = findOwnedRoom(host, roomId);
         applyRequest(room, req);
         Room saved = roomRepository.save(room);
+        replaceGalleryIfProvided(saved, req.galleryUrls());
         return RoomResponse.from(saved);
     }
 
@@ -104,10 +112,7 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public List<RoomResponse> getAllForAdmin(RoomStatus status) {
-        return roomRepository.findAllByOptionalStatus(status)
-                .stream()
-                .map(RoomResponse::from)
-                .toList();
+        return mapWithRatings(roomRepository.findAllByOptionalStatus(status));
     }
 
     @Transactional
@@ -140,5 +145,48 @@ public class RoomService {
         room.setBathrooms(req.bathrooms());
         room.setAmenities(req.amenities() != null ? req.amenities().trim() : null);
         room.setThumbnailUrl(req.thumbnailUrl() != null ? req.thumbnailUrl().trim() : null);
+    }
+
+    private void replaceGalleryIfProvided(Room room, List<String> galleryUrls) {
+        if (galleryUrls == null) {
+            return;
+        }
+        roomImageRepository.deleteByRoomId(room.getId());
+        int order = 1;
+        for (String url : galleryUrls) {
+            if (url == null || url.isBlank() || url.length() > 500) {
+                continue;
+            }
+            RoomImage img = new RoomImage();
+            img.setRoom(room);
+            img.setImageUrl(url.trim());
+            img.setSortOrder(order++);
+            roomImageRepository.save(img);
+        }
+    }
+
+    private List<RoomResponse> mapWithRatings(List<Room> rooms) {
+        if (rooms.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).toList();
+        Map<Long, ReviewRepository.RoomRatingSummary> ratingMap = loadRatingMap(ids);
+        return rooms.stream().map(r -> {
+            ReviewRepository.RoomRatingSummary s = ratingMap.get(r.getId());
+            double avg = (s != null && s.getAvgRating() != null) ? s.getAvgRating() : 0.0;
+            long count = (s != null && s.getReviewCount() != null) ? s.getReviewCount() : 0L;
+            return RoomResponse.from(r, avg, count);
+        }).toList();
+    }
+
+    private Map<Long, ReviewRepository.RoomRatingSummary> loadRatingMap(List<Long> roomIds) {
+        Map<Long, ReviewRepository.RoomRatingSummary> map = new HashMap<>();
+        if (roomIds == null || roomIds.isEmpty()) {
+            return map;
+        }
+        for (ReviewRepository.RoomRatingSummary s : reviewRepository.summarizeByRoomIds(roomIds)) {
+            map.put(s.getRoomId(), s);
+        }
+        return map;
     }
 }

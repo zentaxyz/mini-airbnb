@@ -28,9 +28,11 @@ public record RoomDetailResponse(
         String thumbnailUrl,
         List<String> images,
         RoomStatus status,
+        double averageRating,
+        long reviewCount,
         LocalDateTime createdAt
 ) {
-    public static RoomDetailResponse from(Room r, List<String> images) {
+    public static RoomDetailResponse from(Room r, List<String> images, double averageRating, long reviewCount) {
         List<String> amenityList = (r.getAmenities() == null || r.getAmenities().isBlank())
                 ? List.of()
                 : Arrays.stream(r.getAmenities().split(","))
@@ -44,6 +46,7 @@ public record RoomDetailResponse(
                 ? List.of(r.getThumbnailUrl())
                 : List.of());
 
+        double rounded = Math.round(averageRating * 10.0) / 10.0;
         return new RoomDetailResponse(
                 r.getId(),
                 r.getHost().getId(),
@@ -63,6 +66,8 @@ public record RoomDetailResponse(
                 r.getThumbnailUrl(),
                 gallery,
                 r.getStatus(),
+                rounded,
+                reviewCount,
                 r.getCreatedAt()
         );
     }

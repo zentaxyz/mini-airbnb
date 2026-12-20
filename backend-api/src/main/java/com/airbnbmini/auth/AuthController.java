@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -33,5 +35,14 @@ public class AuthController {
     @GetMapping("/me")
     public UserDto me(@AuthenticationPrincipal User currentUser) {
         return UserDto.from(currentUser);
+    }
+
+    @PatchMapping("/avatar")
+    public UserDto updateAvatar(
+            @AuthenticationPrincipal User currentUser,
+            @RequestBody Map<String, String> body
+    ) {
+        String avatarUrl = body != null ? body.get("avatarUrl") : null;
+        return authService.updateAvatar(currentUser.getId(), avatarUrl);
     }
 }

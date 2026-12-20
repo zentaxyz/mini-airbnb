@@ -22,9 +22,16 @@ public record RoomResponse(
         int bathrooms,
         String thumbnailUrl,
         RoomStatus status,
+        double averageRating,
+        long reviewCount,
         LocalDateTime createdAt
 ) {
     public static RoomResponse from(Room r) {
+        return from(r, 0.0, 0L);
+    }
+
+    public static RoomResponse from(Room r, double averageRating, long reviewCount) {
+        double rounded = Math.round(averageRating * 10.0) / 10.0;
         return new RoomResponse(
                 r.getId(),
                 r.getHost().getId(),
@@ -40,6 +47,8 @@ public record RoomResponse(
                 r.getBathrooms(),
                 r.getThumbnailUrl(),
                 r.getStatus(),
+                rounded,
+                reviewCount,
                 r.getCreatedAt()
         );
     }
