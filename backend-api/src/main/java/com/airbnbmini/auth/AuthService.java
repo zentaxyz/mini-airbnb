@@ -70,4 +70,15 @@ public class AuthService {
         String token = jwtService.generateToken(user);
         return AuthResponse.of(token, jwtService.getExpirationMs(), UserDto.from(user));
     }
+
+    @Transactional
+    public UserDto updateAvatar(Long userId, String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isBlank() || avatarUrl.length() > 500) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Đường dẫn ảnh đại diện không hợp lệ.");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng."));
+        user.setAvatarUrl(avatarUrl.trim());
+        return UserDto.from(userRepository.save(user));
+    }
 }

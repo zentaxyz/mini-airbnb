@@ -26,6 +26,7 @@ USE [AirbnbMiniDB];
 GO
 
 -- 2. Xóa bảng cũ theo đúng thứ tự khóa ngoại (bảng con trước, bảng cha sau)
+IF OBJECT_ID(N'dbo.reviews', N'U')     IS NOT NULL DROP TABLE dbo.reviews;
 IF OBJECT_ID(N'dbo.bookings', N'U')    IS NOT NULL DROP TABLE dbo.bookings;
 IF OBJECT_ID(N'dbo.room_images', N'U') IS NOT NULL DROP TABLE dbo.room_images;
 IF OBJECT_ID(N'dbo.rooms', N'U')       IS NOT NULL DROP TABLE dbo.rooms;
@@ -131,6 +132,26 @@ CREATE INDEX IX_rooms_status_city_price ON dbo.rooms (status, city, price_per_ni
 CREATE INDEX IX_rooms_host_id           ON dbo.rooms (host_id);
 CREATE INDEX IX_bookings_room_dates     ON dbo.bookings (room_id, status, check_in, check_out);
 CREATE INDEX IX_bookings_guest_id       ON dbo.bookings (guest_id);
+GO
+
+-- 3.5. Bảng đánh giá & bài review (1–5 sao, mỗi khách đánh giá tối đa 1 lần / phòng)
+CREATE TABLE dbo.reviews (
+    id         BIGINT IDENTITY(1,1) NOT NULL,
+    room_id    BIGINT               NOT NULL,
+    user_id    BIGINT               NOT NULL,
+    rating     INT                  NOT NULL,
+    comment    NVARCHAR(1000)       NULL,
+    created_at DATETIME2            NOT NULL CONSTRAINT DF_reviews_created_at DEFAULT SYSDATETIME(),
+    updated_at DATETIME2            NOT NULL CONSTRAINT DF_reviews_updated_at DEFAULT SYSDATETIME(),
+
+    CONSTRAINT PK_reviews PRIMARY KEY CLUSTERED (id),
+    CONSTRAINT FK_reviews_room FOREIGN KEY (room_id) REFERENCES dbo.rooms(id) ON DELETE NO ACTION,
+    CONSTRAINT FK_reviews_user FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE NO ACTION,
+    CONSTRAINT CK_reviews_rating CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT UQ_reviews_room_user UNIQUE (room_id, user_id)
+);
+GO
+CREATE INDEX IX_reviews_room_id ON dbo.reviews (room_id, created_at DESC);
 GO
 
 -- ============================================================================

@@ -12,6 +12,7 @@ backend-api/src/main/resources/application-secret.properties
 # ============================================================
 # JAVA & MAVEN (Backend + PC Swing)
 # ============================================================
+backend-api/uploads/
 target/
 *.class
 *.jar

@@ -62,6 +62,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     Optional<Booking> findByIdWithDetails(@Param("id") Long id);
 
+    boolean existsByRoomIdAndGuestIdAndStatusIn(Long roomId, Long guestId, Collection<BookingStatus> statuses);
+
     long countByStatus(BookingStatus status);
 
     @Query("""

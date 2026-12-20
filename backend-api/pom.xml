@@ -20,6 +20,8 @@
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <start-class>com.airbnbmini.AirbnbMiniApplication</start-class>
+        <exec.mainClass>com.airbnbmini.AirbnbMiniApplication</exec.mainClass>
         <jjwt.version>0.12.6</jjwt.version>
         <springdoc.version>2.8.5</springdoc.version>
     </properties>

@@ -5,4 +5,5 @@ import java.util.List;
 
 public interface RoomImageRepository extends JpaRepository<RoomImage, Long> {
     List<RoomImage> findByRoomIdOrderBySortOrderAsc(Long roomId);
+    void deleteByRoomId(Long roomId);
 }
